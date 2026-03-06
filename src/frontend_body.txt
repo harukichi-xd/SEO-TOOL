@@ -1,0 +1,420 @@
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SEO Analytics Tool - 強化版</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+      .rank-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        font-weight: bold;
+        font-size: 1.1rem;
+        padding: 0 8px;
+      }
+      .rank-1-3 { background: #fef3c7; color: #92400e; }
+      .rank-4-10 { background: #dbeafe; color: #1e40af; }
+      .rank-11-20 { background: #e0e7ff; color: #4338ca; }
+      .rank-21-50 { background: #f3e8ff; color: #6b21a8; }
+      .rank-50plus { background: #f3f4f6; color: #6b7280; }
+      .badge-new { background: #10b981; color: white; font-size: 0.7rem; padding: 2px 6px; border-radius: 4px; margin-left: 6px; }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div class="min-h-screen">
+        <header class="bg-white shadow-sm border-b border-gray-200">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h1 class="text-2xl font-bold text-gray-900">
+                            <i class="fas fa-chart-line text-blue-600 mr-2"></i>
+                            SEO Analytics Tool
+                        </h1>
+                        <p class="text-sm text-gray-500 mt-1">順位自動取得・GA4連携・完全リンク分析</p>
+                    </div>
+                    <div class="flex space-x-3">
+                        <button onclick="showSettingsModal()" class="bg-gray-100 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-200">
+                            <i class="fas fa-cog mr-2"></i>設定
+                        </button>
+                        <button onclick="showSitemapCrawlModal()" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">
+                            <i class="fas fa-sitemap mr-2"></i>一括クロール
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <!-- Stats -->
+            <div id="stats" class="grid grid-cols-1 md:grid-cols-5 gap-4 mb-8"></div>
+
+            <!-- Tabs -->
+            <div class="bg-white rounded-lg shadow border mb-6">
+                <nav class="flex space-x-6 px-6 border-b" id="tabs">
+                    <button onclick="showTab('articles')" class="tab-btn active py-4 border-b-2 border-blue-500 text-blue-600 font-medium">
+                        <i class="fas fa-file-alt mr-2"></i>記事一覧
+                    </button>
+                    <button onclick="showTab('rankings')" class="tab-btn py-4 border-b-2 border-transparent text-gray-500 hover:text-gray-700 font-medium">
+                        <i class="fas fa-trophy mr-2"></i>順位管理
+                    </button>
+                    <button onclick="showTab('link-graph')" class="tab-btn py-4 border-b-2 border-transparent text-gray-500 hover:text-gray-700 font-medium">
+                        <i class="fas fa-project-diagram mr-2"></i>リンクグラフ
+                        <span class="badge-new">NEW</span>
+                    </button>
+                    <button onclick="showTab('ga4')" class="tab-btn py-4 border-b-2 border-transparent text-gray-500 hover:text-gray-700 font-medium">
+                        <i class="fas fa-chart-area mr-2"></i>GA4分析
+                        <span class="badge-new">NEW</span>
+                    </button>
+                </nav>
+                <div class="p-6">
+                    <div id="content-articles" class="tab-content"></div>
+                    <div id="content-rankings" class="tab-content hidden"></div>
+                    <div id="content-link-graph" class="tab-content hidden"></div>
+                    <div id="content-ga4" class="tab-content hidden"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- 設定モーダル -->
+    <div id="settings-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 overflow-y-auto">
+        <div class="min-h-screen flex items-center justify-center p-4">
+            <div class="bg-white rounded-lg shadow-xl max-w-2xl w-full p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold"><i class="fas fa-cog mr-2"></i>API設定</h2>
+                    <button onclick="hideSettingsModal()" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times text-2xl"></i>
+                    </button>
+                </div>
+                
+                <div class="space-y-6">
+                    <!-- SerpAPI -->
+                    <div class="border-b pb-4">
+                        <h3 class="font-semibold text-lg mb-2">
+                            <i class="fas fa-search text-blue-600 mr-2"></i>SerpAPI（順位自動取得）
+                        </h3>
+                        <p class="text-sm text-gray-600 mb-3">月100回まで無料。キーワード入力で自動順位取得。</p>
+                        <input type="text" id="serpapi-key" placeholder="SerpAPI Key" 
+                               class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                        <a href="https://serpapi.com/" target="_blank" class="text-xs text-blue-600 hover:underline mt-1 inline-block">
+                            → SerpAPIでキーを取得
+                        </a>
+                    </div>
+                    
+                    <!-- GA4 -->
+                    <div class="border-b pb-4">
+                        <h3 class="font-semibold text-lg mb-2">
+                            <i class="fas fa-chart-bar text-green-600 mr-2"></i>Google Analytics 4
+                        </h3>
+                        <p class="text-sm text-gray-600 mb-3">PV・セッション・直帰率などを取得。</p>
+                        <input type="text" id="ga4-property-id" placeholder="Property ID (例: 123456789)" 
+                               class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 mb-2">
+                        <textarea id="ga4-credentials" placeholder="Service Account JSON (全文を貼り付け)" 
+                                  rows="4" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500"></textarea>
+                        <p class="text-xs text-gray-500 mt-1">
+                            詳細: <a href="/API_SETUP_GUIDE.md" target="_blank" class="text-blue-600 hover:underline">API設定ガイド</a>を参照
+                        </p>
+                    </div>
+                </div>
+                
+                <div class="flex justify-end space-x-3 mt-6">
+                    <button onclick="hideSettingsModal()" class="px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300">
+                        キャンセル
+                    </button>
+                    <button onclick="saveSettings()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                        <i class="fas fa-save mr-2"></i>保存
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 一括クロールモーダル -->
+    <div id="sitemap-crawl-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50">
+        <div class="min-h-screen flex items-center justify-center p-4">
+            <div class="bg-white rounded-lg shadow-xl max-w-lg w-full p-6">
+                <h2 class="text-2xl font-bold mb-4"><i class="fas fa-sitemap mr-2"></i>サイトマップから一括クロール</h2>
+                <p class="text-sm text-gray-600 mb-4">sitemap.xmlから全URLを取得し、内部リンクを完全解析します。</p>
+                
+                <input type="url" id="sitemap-url" placeholder="https://example.com/sitemap.xml" 
+                       class="w-full px-3 py-2 border rounded-lg mb-3">
+                <input type="text" id="base-domain" placeholder="ベースドメイン (例: example.com)" 
+                       class="w-full px-3 py-2 border rounded-lg mb-4">
+                
+                <div class="flex justify-end space-x-3">
+                    <button onclick="hideSitemapCrawlModal()" class="px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300">
+                        キャンセル
+                    </button>
+                    <button onclick="startSitemapCrawl()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                        <i class="fas fa-play mr-2"></i>開始
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 順位チェックモーダル -->
+    <div id="rank-check-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50">
+        <div class="min-h-screen flex items-center justify-center p-4">
+            <div class="bg-white rounded-lg shadow-xl max-w-md w-full p-6">
+                <h2 class="text-xl font-bold mb-4"><i class="fas fa-search mr-2"></i>順位自動チェック</h2>
+                <input type="hidden" id="rank-article-id">
+                <input type="text" id="rank-keyword" placeholder="キーワード" 
+                       class="w-full px-3 py-2 border rounded-lg mb-3">
+                <input type="number" id="rank-volume" placeholder="検索ボリューム (オプション)" 
+                       class="w-full px-3 py-2 border rounded-lg mb-4">
+                <div class="flex justify-end space-x-3">
+                    <button onclick="hideRankCheckModal()" class="px-4 py-2 bg-gray-200 rounded-lg">キャンセル</button>
+                    <button onclick="checkRanking()" class="px-4 py-2 bg-blue-600 text-white rounded-lg">
+                        <i class="fas fa-bolt mr-2"></i>自動取得
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/axios@1.6.0/dist/axios.min.js"></script>
+    <script>
+      let articles = [];
+      let currentTab = 'articles';
+
+      // Init
+      document.addEventListener('DOMContentLoaded', () => {
+        loadArticles();
+      });
+
+      // Tab switching
+      function showTab(tab) {
+        currentTab = tab;
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.classList.remove('active', 'border-blue-500', 'text-blue-600');
+          btn.classList.add('border-transparent', 'text-gray-500');
+        });
+        event.target.closest('.tab-btn').classList.add('active', 'border-blue-500', 'text-blue-600');
+        event.target.closest('.tab-btn').classList.remove('border-transparent', 'text-gray-500');
+        
+        document.querySelectorAll('.tab-content').forEach(content => content.classList.add('hidden'));
+        document.getElementById('content-' + tab).classList.remove('hidden');
+        
+        if (tab === 'rankings') loadRankings();
+        if (tab === 'link-graph') loadLinkGraph();
+        if (tab === 'ga4') loadGA4View();
+      }
+
+      // Load articles
+      async function loadArticles() {
+        try {
+          const res = await axios.get('/api/articles');
+          articles = res.data.articles;
+          renderArticles();
+          updateStats();
+        } catch (e) {
+          console.error(e);
+        }
+      }
+
+      // Render articles
+      function renderArticles() {
+        const html = articles.map(a => {
+          const ranks = a.rankings ? a.rankings.split(',') : [];
+          return `
+            <div class="border rounded-lg p-4 hover:shadow-lg transition mb-4">
+              <div class="flex justify-between">
+                <div class="flex-1">
+                  <h3 class="text-lg font-bold mb-1">${a.title}</h3>
+                  <p class="text-sm text-gray-500 mb-2 truncate">${a.url}</p>
+                  <div class="flex gap-4 text-sm text-gray-600 mb-2">
+                    <span><i class="fas fa-file-word"></i> ${a.word_count}語</span>
+                    <span><i class="fas fa-link"></i> ${a.internal_links_count || 0}リンク</span>
+                    ${a.page_views ? `<span class="text-green-600"><i class="fas fa-eye"></i> ${a.page_views} PV</span>` : ''}
+                  </div>
+                  ${ranks.length ? `<div class="flex gap-2">${ranks.slice(0,3).map(r => {
+                    const [kw, pos] = r.split(':');
+                    const p = parseInt(pos);
+                    let cls = 'rank-50plus';
+                    if (p <= 3) cls = 'rank-1-3';
+                    else if (p <= 10) cls = 'rank-4-10';
+                    else if (p <= 20) cls = 'rank-11-20';
+                    else if (p <= 50) cls = 'rank-21-50';
+                    return `<span class="text-xs"><span class="rank-badge ${cls}">${pos}</span> ${kw}</span>`;
+                  }).join('')}</div>` : ''}
+                </div>
+                <div class="flex flex-col gap-2 ml-4">
+                  <button onclick="showRankCheckModal(${a.id})" class="px-3 py-1 bg-blue-100 text-blue-700 rounded text-sm hover:bg-blue-200">
+                    <i class="fas fa-bolt"></i> 順位
+                  </button>
+                  <button onclick="syncGA4Single(${a.id})" class="px-3 py-1 bg-green-100 text-green-700 rounded text-sm hover:bg-green-200">
+                    <i class="fas fa-sync"></i> GA4
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+        document.getElementById('content-articles').innerHTML = html || '<p class="text-center text-gray-500 py-8">まだ記事がありません</p>';
+      }
+
+      // Update stats
+      function updateStats() {
+        const totalPV = articles.reduce((s,a) => s + (a.page_views || 0), 0);
+        const totalSessions = articles.reduce((s,a) => s + (a.sessions || 0), 0);
+        const avgBounce = articles.filter(a => a.bounce_rate).length > 0 
+          ? (articles.reduce((s,a) => s + (a.bounce_rate || 0), 0) / articles.filter(a => a.bounce_rate).length).toFixed(1)
+          : 0;
+        
+        document.getElementById('stats').innerHTML = `
+          <div class="bg-white p-4 rounded-lg shadow border">
+            <div class="text-sm text-gray-500">総記事数</div>
+            <div class="text-2xl font-bold">${articles.length}</div>
+          </div>
+          <div class="bg-white p-4 rounded-lg shadow border">
+            <div class="text-sm text-gray-500">総PV (30日)</div>
+            <div class="text-2xl font-bold text-green-600">${totalPV.toLocaleString()}</div>
+          </div>
+          <div class="bg-white p-4 rounded-lg shadow border">
+            <div class="text-sm text-gray-500">総セッション</div>
+            <div class="text-2xl font-bold text-blue-600">${totalSessions.toLocaleString()}</div>
+          </div>
+          <div class="bg-white p-4 rounded-lg shadow border">
+            <div class="text-sm text-gray-500">平均直帰率</div>
+            <div class="text-2xl font-bold">${avgBounce}%</div>
+          </div>
+          <div class="bg-white p-4 rounded-lg shadow border flex items-center justify-center">
+            <button onclick="syncGA4All()" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 w-full">
+              <i class="fas fa-sync mr-2"></i>GA4一括同期
+            </button>
+          </div>
+        `;
+      }
+
+      // Modals
+      function showSettingsModal() { document.getElementById('settings-modal').classList.remove('hidden'); }
+      function hideSettingsModal() { document.getElementById('settings-modal').classList.add('hidden'); }
+      function showSitemapCrawlModal() { document.getElementById('sitemap-crawl-modal').classList.remove('hidden'); }
+      function hideSitemapCrawlModal() { document.getElementById('sitemap-crawl-modal').classList.add('hidden'); }
+      function showRankCheckModal(id) {
+        document.getElementById('rank-article-id').value = id;
+        document.getElementById('rank-check-modal').classList.remove('hidden');
+      }
+      function hideRankCheckModal() { document.getElementById('rank-check-modal').classList.add('hidden'); }
+
+      // Save settings
+      async function saveSettings() {
+        const serpKey = document.getElementById('serpapi-key').value;
+        const ga4PropId = document.getElementById('ga4-property-id').value;
+        const ga4Creds = document.getElementById('ga4-credentials').value;
+        
+        try {
+          if (serpKey) {
+            await axios.post('/api/settings/keys', { service: 'serpapi', api_key: serpKey });
+          }
+          if (ga4PropId && ga4Creds) {
+            await axios.post('/api/settings/keys', { 
+              service: 'ga4', 
+              api_key: JSON.parse(ga4Creds).private_key,
+              config: JSON.stringify({ property_id: ga4PropId, credentials: JSON.parse(ga4Creds) })
+            });
+          }
+          alert('設定を保存しました！');
+          hideSettingsModal();
+        } catch (e) {
+          alert('保存エラー: ' + e.message);
+        }
+      }
+
+      // Check ranking
+      async function checkRanking() {
+        const articleId = document.getElementById('rank-article-id').value;
+        const keyword = document.getElementById('rank-keyword').value;
+        const volume = document.getElementById('rank-volume').value;
+        
+        if (!keyword) { alert('キーワードを入力してください'); return; }
+        
+        try {
+          hideRankCheckModal();
+          alert('順位を取得中...');
+          const res = await axios.post('/api/rankings/check', { article_id: articleId, keyword, search_volume: volume || 0 });
+          alert(res.data.message + `\\n順位: ${res.data.position}位` + (res.data.mock ? ' (モックデータ)' : ''));
+          loadArticles();
+        } catch (e) {
+          alert('エラー: ' + (e.response?.data?.error || e.message));
+        }
+      }
+
+      // GA4 sync
+      async function syncGA4Single(id) {
+        try {
+          const res = await axios.post('/api/ga4/sync', { article_id: id });
+          alert(res.data.message);
+          loadArticles();
+        } catch (e) {
+          alert('エラー: ' + e.message);
+        }
+      }
+
+      async function syncGA4All() {
+        try {
+          alert('GA4データを一括取得中...');
+          const res = await axios.post('/api/ga4/sync-all');
+          alert(res.data.message);
+          loadArticles();
+        } catch (e) {
+          alert('エラー: ' + e.message);
+        }
+      }
+
+      // Sitemap crawl
+      async function startSitemapCrawl() {
+        const sitemapUrl = document.getElementById('sitemap-url').value;
+        const baseDomain = document.getElementById('base-domain').value;
+        
+        if (!sitemapUrl || !baseDomain) { alert('すべて入力してください'); return; }
+        
+        try {
+          hideSitemapCrawlModal();
+          alert('クロール開始中...');
+          const res = await axios.post('/api/crawl/sitemap', { sitemap_url: sitemapUrl, base_domain: baseDomain });
+          alert(res.data.message);
+          
+          // Process queue
+          await axios.post('/api/crawl/process', { base_domain: baseDomain, limit: 10 });
+          alert('クロール完了！');
+          loadArticles();
+        } catch (e) {
+          alert('エラー: ' + e.message);
+        }
+      }
+
+      // Load rankings
+      function loadRankings() {
+        const html = '<div class="text-center py-8 text-gray-500">順位一覧を開発中...</div>';
+        document.getElementById('content-rankings').innerHTML = html;
+      }
+
+      // Load link graph
+      async function loadLinkGraph() {
+        try {
+          const res = await axios.get('/api/link-graph');
+          const links = res.data.links || [];
+          const html = links.length 
+            ? links.map(l => `<div class="border-b py-2"><strong>${l.from_url}</strong> → ${l.to_url} (${l.link_count}回)</div>`).join('')
+            : '<p class="text-center py-8 text-gray-500">まだリンクデータがありません</p>';
+          document.getElementById('content-link-graph').innerHTML = html;
+        } catch (e) {
+          document.getElementById('content-link-graph').innerHTML = '<p class="text-red-500">エラー</p>';
+        }
+      }
+
+      // Load GA4 view
+      function loadGA4View() {
+        const html = '<div class="text-center py-8 text-gray-500">GA4詳細ビューを開発中...</div>';
+        document.getElementById('content-ga4').innerHTML = html;
+      }
+    </script>
+</body>
