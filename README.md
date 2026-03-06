@@ -1,21 +1,139 @@
-```txt
+# SEO Analytics Tool
+
+## プロジェクト概要
+- **名前**: SEO Analytics Tool
+- **目標**: サイトの内部リンク構造、記事の順位、キーワードボリュームを視覚的に分析するSEOツール
+- **主な機能**:
+  - 📊 記事ごとの検索順位とボリューム管理
+  - 🔗 内部リンクのセクションレベル可視化（H1～H6単位で分析）
+  - 📈 順位履歴のトレンド表示
+  - 🕷️ サイトクロール機能
+  - 📉 被リンク分析
+
+## 公開URL
+- **開発環境**: https://3000-ii1t2q5wp53r173aj3jtd-d0b9e1e2.sandbox.novita.ai
+- **GitHub**: （デプロイ後に更新）
+- **本番環境**: （Cloudflare Pagesデプロイ後に更新）
+
+## データアーキテクチャ
+- **データモデル**:
+  - `articles` - 記事情報（URL、タイトル、文字数など）
+  - `keywords` - キーワード情報（検索ボリューム含む）
+  - `rankings` - 記事とキーワードの順位履歴
+  - `internal_links` - 内部リンク（セクション情報、アンカーテキスト含む）
+  - `backlinks` - 被リンク情報
+
+- **ストレージサービス**: Cloudflare D1 (SQLite)
+- **データフロー**: 
+  1. サイトクロール → HTML解析 → 記事・リンク登録
+  2. 順位登録 → キーワード・順位履歴保存
+  3. ダッシュボード表示 → D1クエリ → 可視化
+
+## ユーザーガイド
+
+### 1. サイトをクロール
+1. 右上の「サイトをクロール」ボタンをクリック
+2. 分析したい記事のURLを入力
+3. 「開始」をクリック
+4. 自動的に記事情報と内部リンクが解析され、保存されます
+
+### 2. 順位を登録
+1. 記事一覧で対象記事の「順位」ボタンをクリック
+2. キーワード、順位、検索ボリューム（オプション）を入力
+3. 「保存」をクリック
+
+### 3. 内部リンク分析
+1. 記事一覧で対象記事の「詳細」ボタンをクリック
+2. セクションごとのリンク配置が表示されます
+3. H1～H6の見出しレベルごとに色分けされた表示
+4. アンカーテキストとリンク先URLを確認
+
+### 4. 順位管理
+1. 「順位管理」タブをクリック
+2. 全記事のキーワード順位が一覧表示されます
+3. 順位バッジの色で視覚的に把握:
+   - 🥇 1-3位: 金色
+   - 🥈 4-10位: 青色
+   - 🥉 11-20位: 紫色
+   - 📊 21-50位: ピンク色
+   - 📉 51位以下: グレー
+
+## 実装済み機能
+- ✅ サイトクロール機能（記事情報取得）
+- ✅ 内部リンク解析（セクションレベル付き）
+- ✅ 順位登録・表示機能
+- ✅ セクションごとのリンク可視化UI
+- ✅ ダッシュボード統計表示
+- ✅ レスポンシブデザイン
+- ✅ D1データベース統合
+
+## 未実装機能
+- ⏳ 順位履歴グラフ表示
+- ⏳ 被リンク自動取得
+- ⏳ Google Search Console API連携
+- ⏳ 複数サイト管理
+- ⏳ CSV/Excelエクスポート
+- ⏳ 自動順位チェック機能
+
+## 推奨される次のステップ
+1. **順位履歴グラフの実装** - Chart.jsを使用した時系列表示
+2. **バッチ順位チェック** - 複数キーワードを一括チェック
+3. **アラート機能** - 順位変動時の通知
+4. **競合分析** - 同一キーワードでの競合比較
+5. **SEOスコア算出** - ページごとの最適化度を点数化
+
+## デプロイ状況
+- **プラットフォーム**: Cloudflare Pages
+- **ステータス**: 🔄 準備中
+- **技術スタック**: Hono + TypeScript + TailwindCSS + D1
+- **最終更新**: 2026-03-06
+
+## ローカル開発
+
+### 必要な環境
+- Node.js 18+
+- npm
+
+### セットアップ
+```bash
+# 依存関係のインストール
 npm install
-npm run dev
+
+# D1データベースのマイグレーション
+npm run db:migrate:local
+
+# 開発サーバー起動
+npm run build
+pm2 start ecosystem.config.cjs
+
+# テスト
+npm test
 ```
 
-```txt
-npm run deploy
-```
+### 利用可能なスクリプト
+- `npm run dev` - Vite開発サーバー起動
+- `npm run dev:sandbox` - Wrangler開発サーバー起動（D1統合）
+- `npm run build` - プロジェクトビルド
+- `npm run deploy` - Cloudflare Pagesへデプロイ
+- `npm run db:migrate:local` - ローカルD1マイグレーション
+- `npm run db:migrate:prod` - 本番D1マイグレーション
 
-[For generating/synchronizing types based on your Worker configuration run](https://developers.cloudflare.com/workers/wrangler/commands/#types):
+## APIエンドポイント
 
-```txt
-npm run cf-typegen
-```
+### 記事関連
+- `GET /api/articles` - 記事一覧取得
+- `GET /api/articles/:id` - 記事詳細取得（リンク、順位含む）
+- `POST /api/crawl` - サイトクロール実行
 
-Pass the `CloudflareBindings` as generics when instantiation `Hono`:
+### 順位関連
+- `POST /api/rankings` - 順位登録
+- `GET /api/rankings/history/:articleId/:keywordId` - 順位履歴取得
 
-```ts
-// src/index.ts
-const app = new Hono<{ Bindings: CloudflareBindings }>()
-```
+## 技術スタック
+- **フレームワーク**: Hono
+- **ランタイム**: Cloudflare Workers
+- **データベース**: Cloudflare D1 (SQLite)
+- **フロントエンド**: Vanilla JavaScript + TailwindCSS
+- **アイコン**: Font Awesome
+- **グラフ**: Chart.js
+- **HTTPクライアント**: Axios
